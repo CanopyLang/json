@@ -7,6 +7,7 @@ import Json.Encode as Encode
 import String
 import Array
 import Dict
+import Set
 import Test exposing (..)
 import Expect
 
@@ -37,8 +38,27 @@ tests =
         , lazyTests
         , valueTests
         , encodeTests
+        , nullableTests
         , errorToStringTests
         , customTests
+        , map3Tests
+        , map4Tests
+        , map5Tests
+        , map6Tests
+        , map7Tests
+        , map8Tests
+        , oneOrMoreTests
+        , keyValuePairsTests
+        , decodeValueTests
+        , succeedTests
+        , failTests
+        , encodeSetTests
+        , encodeDictTests
+        , encodeListVariousTests
+        , encodeNullTests
+        , intValueTests
+        , indentationStructureTests
+        , edgeCaseTests
         ]
 
 
@@ -518,32 +538,552 @@ errorToStringTests =
 
 customTests : Test
 customTests =
-    let
-        jsonString =
-            """{ "foo": "bar" }"""
+    describe "customDecoder"
+        [ test "preserves user error messages" <| \() ->
+            let
+                jsonString =
+                    """{ "foo": "bar" }"""
 
-        customErrorMessage =
-            "I want to see this message!"
+                customErrorMessage =
+                    "I want to see this message!"
 
-        myDecoder =
-            Json.field "foo" Json.string |> Json.andThen (\_ -> Json.fail customErrorMessage)
+                myDecoder =
+                    Json.field "foo" Json.string |> Json.andThen (\_ -> Json.fail customErrorMessage)
+            in
+                case Json.decodeString myDecoder jsonString of
+                    Ok _ ->
+                        Expect.fail "expected `customDecoder` to produce a value of type Err, but got Ok"
 
-        assertion =
-            case Json.decodeString myDecoder jsonString of
-                Ok _ ->
-                    Expect.fail "expected `customDecoder` to produce a value of type Err, but got Ok"
+                    Err err ->
+                        let
+                            message = Json.errorToString err
+                        in
+                        if String.contains customErrorMessage message then
+                            Expect.pass
+                        else
+                            Expect.fail
+                                ("expected `customDecoder` to preserve user's error message '"
+                                    ++ customErrorMessage
+                                    ++ "', but instead got: "
+                                    ++ message
+                                )
+        , test "andThen success path" <| \() ->
+            let
+                decoder =
+                    Json.field "foo" Json.string
+                        |> Json.andThen (\val -> Json.succeed (val ++ "!"))
+            in
+                Expect.equal (Ok "bar!") (Json.decodeString decoder """{ "foo": "bar" }""")
+        ]
 
+
+-- MAP3
+
+
+map3Tests : Test
+map3Tests =
+    describe "Json decode map3"
+        [ test "combine three fields" <| \() ->
+            let
+                decoder =
+                    Json.map3 (\a b c -> ( a, b, c ))
+                        (Json.field "a" Json.int)
+                        (Json.field "b" Json.int)
+                        (Json.field "c" Json.int)
+            in
+                Expect.equal (Ok ( 1, 2, 3 ))
+                    (Json.decodeString decoder """{ "a": 1, "b": 2, "c": 3 }""")
+        , test "fails when one field is wrong type" <| \() ->
+            let
+                decoder =
+                    Json.map3 (\a b c -> ( a, b, c ))
+                        (Json.field "a" Json.int)
+                        (Json.field "b" Json.string)
+                        (Json.field "c" Json.int)
+            in
+                case Json.decodeString decoder """{ "a": 1, "b": 2, "c": 3 }""" of
+                    Ok _ -> Expect.fail "expected Err"
+                    Err _ -> Expect.pass
+        ]
+
+
+-- MAP4
+
+
+map4Tests : Test
+map4Tests =
+    describe "Json decode map4"
+        [ test "combine four fields" <| \() ->
+            let
+                decoder =
+                    Json.map4 (\a b c d -> a + b + c + d)
+                        (Json.field "a" Json.int)
+                        (Json.field "b" Json.int)
+                        (Json.field "c" Json.int)
+                        (Json.field "d" Json.int)
+            in
+                Expect.equal (Ok 10)
+                    (Json.decodeString decoder """{ "a": 1, "b": 2, "c": 3, "d": 4 }""")
+        ]
+
+
+-- MAP5
+
+
+map5Tests : Test
+map5Tests =
+    describe "Json decode map5"
+        [ test "combine five fields" <| \() ->
+            let
+                decoder =
+                    Json.map5 (\a b c d e -> a + b + c + d + e)
+                        (Json.field "a" Json.int)
+                        (Json.field "b" Json.int)
+                        (Json.field "c" Json.int)
+                        (Json.field "d" Json.int)
+                        (Json.field "e" Json.int)
+            in
+                Expect.equal (Ok 15)
+                    (Json.decodeString decoder """{ "a": 1, "b": 2, "c": 3, "d": 4, "e": 5 }""")
+        ]
+
+
+-- MAP6
+
+
+map6Tests : Test
+map6Tests =
+    describe "Json decode map6"
+        [ test "combine six fields" <| \() ->
+            let
+                decoder =
+                    Json.map6 (\a b c d e f -> a + b + c + d + e + f)
+                        (Json.field "a" Json.int)
+                        (Json.field "b" Json.int)
+                        (Json.field "c" Json.int)
+                        (Json.field "d" Json.int)
+                        (Json.field "e" Json.int)
+                        (Json.field "f" Json.int)
+            in
+                Expect.equal (Ok 21)
+                    (Json.decodeString decoder """{ "a": 1, "b": 2, "c": 3, "d": 4, "e": 5, "f": 6 }""")
+        ]
+
+
+-- MAP7
+
+
+map7Tests : Test
+map7Tests =
+    describe "Json decode map7"
+        [ test "combine seven fields" <| \() ->
+            let
+                decoder =
+                    Json.map7 (\a b c d e f g -> a + b + c + d + e + f + g)
+                        (Json.field "a" Json.int)
+                        (Json.field "b" Json.int)
+                        (Json.field "c" Json.int)
+                        (Json.field "d" Json.int)
+                        (Json.field "e" Json.int)
+                        (Json.field "f" Json.int)
+                        (Json.field "g" Json.int)
+            in
+                Expect.equal (Ok 28)
+                    (Json.decodeString decoder """{ "a": 1, "b": 2, "c": 3, "d": 4, "e": 5, "f": 6, "g": 7 }""")
+        ]
+
+
+-- MAP8
+
+
+map8Tests : Test
+map8Tests =
+    describe "Json decode map8"
+        [ test "combine eight fields" <| \() ->
+            let
+                decoder =
+                    Json.map8 (\a b c d e f g h -> a + b + c + d + e + f + g + h)
+                        (Json.field "a" Json.int)
+                        (Json.field "b" Json.int)
+                        (Json.field "c" Json.int)
+                        (Json.field "d" Json.int)
+                        (Json.field "e" Json.int)
+                        (Json.field "f" Json.int)
+                        (Json.field "g" Json.int)
+                        (Json.field "h" Json.int)
+            in
+                Expect.equal (Ok 36)
+                    (Json.decodeString decoder """{ "a": 1, "b": 2, "c": 3, "d": 4, "e": 5, "f": 6, "g": 7, "h": 8 }""")
+        ]
+
+
+-- ONE OR MORE
+
+
+oneOrMoreTests : Test
+oneOrMoreTests =
+    describe "Json decode oneOrMore"
+        [ test "single element" <| \() ->
+            let
+                decoder = Json.oneOrMore (\first rest -> first :: rest) Json.int
+            in
+                Expect.equal (Ok [1]) (Json.decodeString decoder "[1]")
+        , test "multiple elements" <| \() ->
+            let
+                decoder = Json.oneOrMore (\first rest -> first :: rest) Json.int
+            in
+                Expect.equal (Ok [1, 2, 3]) (Json.decodeString decoder "[1,2,3]")
+        , test "empty array fails" <| \() ->
+            let
+                decoder = Json.oneOrMore (\first rest -> first :: rest) Json.int
+            in
+                case Json.decodeString decoder "[]" of
+                    Ok _ -> Expect.fail "expected Err"
+                    Err _ -> Expect.pass
+        , test "non-array fails" <| \() ->
+            let
+                decoder = Json.oneOrMore (\first rest -> first :: rest) Json.int
+            in
+                case Json.decodeString decoder "42" of
+                    Ok _ -> Expect.fail "expected Err"
+                    Err _ -> Expect.pass
+        , test "custom combiner" <| \() ->
+            let
+                decoder = Json.oneOrMore (\first rest -> List.length rest + 1) Json.string
+            in
+                Expect.equal (Ok 3) (Json.decodeString decoder """["a","b","c"]""")
+        ]
+
+
+-- KEY VALUE PAIRS
+
+
+keyValuePairsTests : Test
+keyValuePairsTests =
+    describe "Json decode keyValuePairs"
+        [ test "object to pairs" <| \() ->
+            let
+                result = Json.decodeString (Json.keyValuePairs Json.int) """{ "alice": 42, "bob": 99 }"""
+            in
+                case result of
+                    Ok pairs ->
+                        Expect.equal (Dict.fromList pairs) (Dict.fromList [("alice", 42), ("bob", 99)])
+                    Err _ ->
+                        Expect.fail "expected Ok"
+        , test "empty object" <| \() ->
+            Expect.equal (Ok []) (Json.decodeString (Json.keyValuePairs Json.int) "{}")
+        , test "string values" <| \() ->
+            let
+                result = Json.decodeString (Json.keyValuePairs Json.string) """{ "name": "tom" }"""
+            in
+                case result of
+                    Ok pairs ->
+                        Expect.equal (Dict.fromList pairs) (Dict.fromList [("name", "tom")])
+                    Err _ ->
+                        Expect.fail "expected Ok"
+        , test "wrong value type fails" <| \() ->
+            case Json.decodeString (Json.keyValuePairs Json.int) """{ "a": "hello" }""" of
+                Ok _ -> Expect.fail "expected Err"
+                Err _ -> Expect.pass
+        ]
+
+
+-- DECODE VALUE (from Encode.Value)
+
+
+decodeValueTests : Test
+decodeValueTests =
+    describe "Json decodeValue"
+        [ test "decode int from encoded value" <| \() ->
+            let
+                jsonValue = Encode.int 42
+            in
+                Expect.equal (Ok 42) (Json.decodeValue Json.int jsonValue)
+        , test "decode string from encoded value" <| \() ->
+            let
+                jsonValue = Encode.string "hello"
+            in
+                Expect.equal (Ok "hello") (Json.decodeValue Json.string jsonValue)
+        , test "decode object from encoded value" <| \() ->
+            let
+                jsonValue = Encode.object [ ("x", Encode.int 10), ("y", Encode.int 20) ]
+                decoder = Json.map2 Tuple.pair (Json.field "x" Json.int) (Json.field "y" Json.int)
+            in
+                Expect.equal (Ok (10, 20)) (Json.decodeValue decoder jsonValue)
+        , test "type mismatch fails" <| \() ->
+            let
+                jsonValue = Encode.string "hello"
+            in
+                case Json.decodeValue Json.int jsonValue of
+                    Ok _ -> Expect.fail "expected Err"
+                    Err _ -> Expect.pass
+        , test "decode null from encoded null" <| \() ->
+            Expect.equal (Ok Nothing) (Json.decodeValue (Json.nullable Json.int) Encode.null)
+        , test "decode list from encoded list" <| \() ->
+            let
+                jsonValue = Encode.list Encode.int [1, 2, 3]
+            in
+                Expect.equal (Ok [1, 2, 3]) (Json.decodeValue (Json.list Json.int) jsonValue)
+        ]
+
+
+-- SUCCEED
+
+
+succeedTests : Test
+succeedTests =
+    describe "Json decode succeed"
+        [ test "succeed with int ignores JSON" <| \() ->
+            Expect.equal (Ok 42) (Json.decodeString (Json.succeed 42) "true")
+        , test "succeed with string ignores JSON" <| \() ->
+            Expect.equal (Ok "hello") (Json.decodeString (Json.succeed "hello") "[1,2,3]")
+        , test "succeed with unit ignores JSON" <| \() ->
+            Expect.equal (Ok ()) (Json.decodeString (Json.succeed ()) "null")
+        , test "succeed still requires valid JSON" <| \() ->
+            case Json.decodeString (Json.succeed 42) "not valid json" of
+                Ok _ -> Expect.fail "expected Err for invalid JSON"
+                Err _ -> Expect.pass
+        ]
+
+
+-- FAIL
+
+
+failTests : Test
+failTests =
+    describe "Json decode fail"
+        [ test "fail always fails" <| \() ->
+            case Json.decodeString (Json.fail "my error") "42" of
+                Ok _ -> Expect.fail "expected Err"
+                Err _ -> Expect.pass
+        , test "fail preserves error message" <| \() ->
+            case Json.decodeString (Json.fail "custom failure message") "42" of
+                Ok _ -> Expect.fail "expected Err"
+                Err err ->
+                    Expect.equal True (String.contains "custom failure message" (Json.errorToString err))
+        , test "fail with valid JSON object" <| \() ->
+            case Json.decodeString (Json.fail "nope") """{ "a": 1 }""" of
+                Ok _ -> Expect.fail "expected Err"
+                Err _ -> Expect.pass
+        ]
+
+
+-- ENCODE SET
+
+
+encodeSetTests : Test
+encodeSetTests =
+    describe "Json encode set"
+        [ test "encode set of ints" <| \() ->
+            let
+                s = Set.fromList [3, 1, 2]
+                encoded = Encode.encode 0 (Encode.set Encode.int s)
+                decoded = Json.decodeString (Json.list Json.int) encoded
+            in
+                Expect.equal (Ok [1, 2, 3]) decoded
+        , test "encode empty set" <| \() ->
+            Expect.equal "[]" (Encode.encode 0 (Encode.set Encode.int (Set.fromList [])))
+        , test "encode set of strings" <| \() ->
+            let
+                s = Set.fromList ["b", "a", "c"]
+                encoded = Encode.encode 0 (Encode.set Encode.string s)
+                decoded = Json.decodeString (Json.list Json.string) encoded
+            in
+                Expect.equal (Ok ["a", "b", "c"]) decoded
+        ]
+
+
+-- ENCODE DICT (direct verification)
+
+
+encodeDictTests : Test
+encodeDictTests =
+    describe "Json encode dict direct"
+        [ test "encode dict with identity key" <| \() ->
+            let
+                d = Dict.fromList [ ("x", 10), ("y", 20) ]
+                encoded = Encode.encode 0 (Encode.dict identity Encode.int d)
+            in
+                Expect.equal True
+                    (String.contains "\"x\":10" encoded && String.contains "\"y\":20" encoded)
+        , test "encode dict with custom key function" <| \() ->
+            let
+                d = Dict.fromList [ (1, "one"), (2, "two") ]
+                encoded = Encode.encode 0 (Encode.dict String.fromInt Encode.string d)
+            in
+                Expect.equal True
+                    (String.contains "\"1\":\"one\"" encoded && String.contains "\"2\":\"two\"" encoded)
+        , test "encode empty dict" <| \() ->
+            Expect.equal "{}" (Encode.encode 0 (Encode.dict identity Encode.int (Dict.fromList [])))
+        , test "encode single-entry dict" <| \() ->
+            Expect.equal """{"key":"val"}""" (Encode.encode 0 (Encode.dict identity Encode.string (Dict.fromList [("key", "val")])))
+        ]
+
+
+-- ENCODE LIST (various encoders)
+
+
+encodeListVariousTests : Test
+encodeListVariousTests =
+    describe "Json encode list various"
+        [ test "encode list of strings" <| \() ->
+            Expect.equal """["a","b","c"]""" (Encode.encode 0 (Encode.list Encode.string ["a", "b", "c"]))
+        , test "encode list of bools" <| \() ->
+            Expect.equal "[true,false,true]" (Encode.encode 0 (Encode.list Encode.bool [True, False, True]))
+        , test "encode list of floats" <| \() ->
+            Expect.equal "[1.5,2.5]" (Encode.encode 0 (Encode.list Encode.float [1.5, 2.5]))
+        , test "encode nested list" <| \() ->
+            let
+                nested = Encode.list (Encode.list Encode.int) [[1, 2], [3, 4]]
+            in
+                Expect.equal "[[1,2],[3,4]]" (Encode.encode 0 nested)
+        , test "encode list of objects" <| \() ->
+            let
+                encodePoint p =
+                    Encode.object [ ("x", Encode.int (Tuple.first p)), ("y", Encode.int (Tuple.second p)) ]
+
+                encoded = Encode.encode 0 (Encode.list encodePoint [(1, 2), (3, 4)])
+            in
+                Expect.equal """[{"x":1,"y":2},{"x":3,"y":4}]""" encoded
+        , test "encode list of nulls" <| \() ->
+            Expect.equal "[null,null]" (Encode.encode 0 (Encode.list (\_ -> Encode.null) [(), ()]))
+        ]
+
+
+-- ENCODE NULL (direct tests)
+
+
+encodeNullTests : Test
+encodeNullTests =
+    describe "Json encode null direct"
+        [ test "null encodes to null string" <| \() ->
+            Expect.equal "null" (Encode.encode 0 Encode.null)
+        , test "null in object" <| \() ->
+            let
+                obj = Encode.object [ ("val", Encode.null) ]
+            in
+                Expect.equal """{"val":null}""" (Encode.encode 0 obj)
+        , test "null in list" <| \() ->
+            Expect.equal "[null]" (Encode.encode 0 (Encode.list (\_ -> Encode.null) [()]))
+        ]
+
+
+-- INT VALUE VERIFICATION (improved intTests that check actual values)
+
+
+intValueTests : Test
+intValueTests =
+    describe "Json decode int values"
+        [ test "decodes 4" <| \() ->
+            Expect.equal (Ok 4) (Json.decodeString Json.int "4")
+        , test "decodes -4" <| \() ->
+            Expect.equal (Ok -4) (Json.decodeString Json.int "-4")
+        , test "decodes 0" <| \() ->
+            Expect.equal (Ok 0) (Json.decodeString Json.int "0")
+        , test "decodes large int" <| \() ->
+            Expect.equal (Ok 1801439850948) (Json.decodeString Json.int "1801439850948")
+        , test "decodes negative large int" <| \() ->
+            Expect.equal (Ok -1801439850948) (Json.decodeString Json.int "-1801439850948")
+        , test "decodes whole float as int" <| \() ->
+            Expect.equal (Ok 4) (Json.decodeString Json.int "4.0")
+        ]
+
+
+-- INDENTATION STRUCTURE VERIFICATION
+
+
+indentationStructureTests : Test
+indentationStructureTests =
+    describe "Json encode indentation structure"
+        [ test "4-space indented object has correct structure" <| \() ->
+            let
+                obj = Encode.object
+                    [ ( "name", Encode.string "Tom" )
+                    , ( "age", Encode.int 42 )
+                    ]
+                result = Encode.encode 4 obj
+            in
+                Expect.equal True
+                    (String.contains "    \"name\": \"Tom\"" result)
+        , test "2-space indented array" <| \() ->
+            let
+                arr = Encode.list Encode.int [1, 2, 3]
+                result = Encode.encode 2 arr
+            in
+                Expect.equal True
+                    (String.contains "  1" result)
+        , test "0 indentation produces compact output" <| \() ->
+            let
+                obj = Encode.object [ ( "x", Encode.int 1 ) ]
+                result = Encode.encode 0 obj
+            in
+                Expect.equal False (String.contains "\n" result)
+        ]
+
+
+-- EDGE CASES
+
+
+edgeCaseTests : Test
+edgeCaseTests =
+    describe "Json edge cases"
+        [ test "empty string decode fails" <| \() ->
+            case Json.decodeString Json.int "" of
+                Ok _ -> Expect.fail "expected Err for empty string"
+                Err _ -> Expect.pass
+        , test "empty string decode string fails" <| \() ->
+            case Json.decodeString Json.string "" of
+                Ok _ -> Expect.fail "expected Err for empty string"
+                Err _ -> Expect.pass
+        , test "empty string decode value fails" <| \() ->
+            case Json.decodeString Json.value "" of
+                Ok _ -> Expect.fail "expected Err for empty string"
+                Err _ -> Expect.pass
+        , test "oneOf with empty list fails" <| \() ->
+            case Json.decodeString (Json.oneOf []) "42" of
+                Ok _ -> Expect.fail "expected Err for empty oneOf"
+                Err err ->
+                    Expect.equal True
+                        (String.contains "oneOf" (Json.errorToString err))
+        , test "negative index fails" <| \() ->
+            case Json.decodeString (Json.index -1 Json.string) """["a","b","c"]""" of
+                Ok _ -> Expect.fail "expected Err for negative index"
+                Err _ -> Expect.pass
+        , test "index on non-array fails" <| \() ->
+            case Json.decodeString (Json.index 0 Json.int) "42" of
+                Ok _ -> Expect.fail "expected Err"
+                Err _ -> Expect.pass
+        , test "deeply nested at path" <| \() ->
+            Expect.equal (Ok 99)
+                (Json.decodeString (Json.at ["a", "b", "c"] Json.int) """{ "a": { "b": { "c": 99 } } }""")
+        , test "errorToString for index error" <| \() ->
+            case Json.decodeString (Json.index 0 Json.int) "[true]" of
+                Ok _ -> Expect.fail "expected Err"
                 Err err ->
                     let
-                        message = Json.errorToString err
+                        msg = Json.errorToString err
                     in
-                    if String.contains customErrorMessage message then
-                        Expect.pass
-                    else
-                        Expect.fail <|
-                            "expected `customDecoder` to preserve user's error message '"
-                                ++ customErrorMessage
-                                ++ "', but instead got: "
-                                ++ message
-    in
-        test "customDecoder preserves user error messages" <| \() -> assertion
+                        Expect.equal True (String.contains "[0]" msg)
+        , test "errorToString for OneOf multiple failures" <| \() ->
+            case Json.decodeString (Json.oneOf [Json.int, Json.null 0]) "\"hello\"" of
+                Ok _ -> Expect.fail "expected Err"
+                Err err ->
+                    let
+                        msg = Json.errorToString err
+                    in
+                        Expect.equal True (String.contains "oneOf" msg)
+        , test "encode and decode round-trip for complex object" <| \() ->
+            let
+                val = Encode.object
+                    [ ("name", Encode.string "test")
+                    , ("active", Encode.bool True)
+                    ]
+
+                decoder =
+                    Json.map2 Tuple.pair
+                        (Json.field "name" Json.string)
+                        (Json.field "active" Json.bool)
+            in
+                Expect.equal (Ok ("test", True))
+                    (Json.decodeValue decoder val)
+        ]
