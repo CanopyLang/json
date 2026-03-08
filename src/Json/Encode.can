@@ -200,10 +200,15 @@ object : List (String, Value) -> Value
 object pairs =
     JsonFFI.wrap (
         List.foldl
-            (\(k,v) obj -> JsonFFI.addField k v obj)
+            addFieldFromPair
             (JsonFFI.emptyObject ())
             pairs
     )
+
+
+addFieldFromPair : (String, Value) -> a -> a
+addFieldFromPair (k, v) obj =
+    JsonFFI.addField k v obj
 
 
 {-| Turn a `Dict` into a JSON object.
@@ -222,7 +227,12 @@ dict : (k -> String) -> (v -> Value) -> Dict k v -> Value
 dict toKey toValue dictionary =
     JsonFFI.wrap (
         Dict.foldl
-            (\key value obj -> JsonFFI.addField (toKey key) (toValue value) obj)
+            (addFieldFromDict toKey toValue)
             (JsonFFI.emptyObject ())
             dictionary
     )
+
+
+addFieldFromDict : (k -> String) -> (v -> Value) -> k -> v -> a -> a
+addFieldFromDict toKey toValue key value obj =
+    JsonFFI.addField (toKey key) (toValue value) obj
