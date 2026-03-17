@@ -134,7 +134,7 @@ var decodeInt = _Json_decodePrim(function(value) {
 	(-2147483647 < value && value < 2147483647 && (value | 0) === value)
 		? _Json_ok(value)
 		:
-	(isFinite(value) && !(value % 1))
+	(isFinite(value) && !(value % 1) && Math.abs(value) <= 9007199254740991)
 		? _Json_ok(value)
 		: _Json_expecting('an INT', value);
 });
@@ -605,10 +605,10 @@ function _Json_runHelp(decoder, value)
  * Not exposed to Canopy code.
  * @param {Object} decoder - Element decoder
  * @param {Array} value - JavaScript array to decode
- * @param {function} toElmValue - Conversion function (fromArray for List)
+ * @param {function} toCanopyValue - Conversion function (fromArray for List)
  * @returns {Object} Ok or Err result
  */
-function _Json_runArrayDecoder(decoder, value, toElmValue)
+function _Json_runArrayDecoder(decoder, value, toCanopyValue)
 {
 	var len = value.length;
 	var array = new Array(len);
@@ -621,14 +621,15 @@ function _Json_runArrayDecoder(decoder, value, toElmValue)
 		}
 		array[i] = result.a;
 	}
-	return _Json_ok(toElmValue(array));
+	return _Json_ok(toCanopyValue(array));
 }
 
 /**
- * Internal helper to detect JavaScript arrays including FileList objects.
+ * Internal helper to detect JavaScript arrays and browser array-like
+ * collection types that can appear in DOM event data.
  * Not exposed to Canopy code.
  * @param {*} value - Value to check
- * @returns {boolean} True if value is an array or FileList
+ * @returns {boolean} True if value is an array or a browser collection type
  */
 function _Json_isArray(value)
 {
@@ -636,7 +637,8 @@ function _Json_isArray(value)
 		|| (typeof FileList !== 'undefined' && value instanceof FileList)
 		|| (typeof TouchList !== 'undefined' && value instanceof TouchList)
 		|| (typeof HTMLCollection !== 'undefined' && value instanceof HTMLCollection)
-		|| (typeof NodeList !== 'undefined' && value instanceof NodeList);
+		|| (typeof NodeList !== 'undefined' && value instanceof NodeList)
+		|| (typeof DOMTokenList !== 'undefined' && value instanceof DOMTokenList);
 }
 
 /**
@@ -700,7 +702,7 @@ function _Json_equality(x, y)
 			return x.__index === y.__index && _Json_equality(x.__decoder, y.__decoder);
 
 		case _Json_MAP:
-			return x.__func === y.__func && _Json_listEquality(x.__decoders, y.__decoders);
+			return x.__func === y.__func && _Json_arrayEquality(x.__decoders, y.__decoders);
 
 		case _Json_AND_THEN:
 			return x.__callback === y.__callback && _Json_equality(x.__decoder, y.__decoder);
@@ -711,13 +713,14 @@ function _Json_equality(x, y)
 }
 
 /**
- * Internal helper to check equality of decoder arrays.
+ * Internal helper to check equality of JS arrays of decoders.
+ * Used by MAP decoders where __decoders is a JavaScript array.
  * Not exposed to Canopy code.
  * @param {Array} aDecoders - First array of decoders
  * @param {Array} bDecoders - Second array of decoders
  * @returns {boolean} True if all corresponding decoders are equal
  */
-function _Json_listEquality(aDecoders, bDecoders)
+function _Json_arrayEquality(aDecoders, bDecoders)
 {
 	var len = aDecoders.length;
 	if (len !== bDecoders.length)
@@ -732,6 +735,27 @@ function _Json_listEquality(aDecoders, bDecoders)
 		}
 	}
 	return true;
+}
+
+/**
+ * Internal helper to check equality of Canopy linked lists of decoders.
+ * Used by ONE_OF decoders where __decoders is a Canopy List
+ * (linked list with .a for head and .b for tail).
+ * Not exposed to Canopy code.
+ * @param {Object} a - First Canopy List of decoders
+ * @param {Object} b - Second Canopy List of decoders
+ * @returns {boolean} True if all corresponding decoders are equal
+ */
+function _Json_listEquality(a, b)
+{
+	for (; a.b && b.b; a = a.b, b = b.b)
+	{
+		if (!_Json_equality(a.a, b.a))
+		{
+			return false;
+		}
+	}
+	return !a.b && !b.b;
 }
 
 
@@ -764,23 +788,31 @@ var encode = F2(function(indentLevel, value)
  * @returns {*} Canopy Value
  */
 function _Json_wrap(value) { return __canopy_debug ? { $: 0, a: value } : value; }
+
+/**
+ * Unwrap a Canopy Value to get the raw JavaScript value.
+ * In debug mode, extracts the `.a` field; in production, identity.
+ * Used by VirtualDom to read property values from JSON-wrapped facts.
+ * @canopy-type Value -> a
+ * @name unwrap
+ */
 function _Json_unwrap(value) { return __canopy_debug ? value.a : value; }
 
 /**
  * Create an empty JavaScript array for building JSON arrays.
- * @canopy-type () -> a
+ * @canopy-type () -> List a
  * @name emptyArray
  * @returns {Array} Empty JavaScript array
  */
-function emptyArray() { return []; }
+function emptyArray(_v) { return []; }
 
 /**
  * Create an empty JavaScript object for building JSON objects.
- * @canopy-type () -> a
+ * @canopy-type () -> {}
  * @name emptyObject
  * @returns {Object} Empty JavaScript object
  */
-function emptyObject() { return {}; }
+function emptyObject(_v) { return {}; }
 
 /**
  * Add a key-value pair to a JavaScript object being built for JSON encoding.

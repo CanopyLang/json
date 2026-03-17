@@ -11,7 +11,7 @@ module Json.Decode exposing
 {-| Turn JSON values into Canopy values. Definitely check out this [intro to
 JSON decoders][guide] to get a feel for how this library works!
 
-[guide]: https://guide.elm-lang.org/effects/json.html
+[guide]: https://guide.canopy-lang.org/effects/json.html
 
 # Primitives
 @docs Decoder, string, bool, int, float
@@ -30,11 +30,11 @@ JSON decoders][guide] to get a feel for how this library works!
 
 # Mapping
 
-**Note:** If you run out of map functions, take a look at [elm-json-decode-pipeline][pipe]
+**Note:** If you run out of map functions, take a look at [canopy-json-decode-pipeline][pipe]
 which makes it easier to handle large objects, but produces lower quality type
 errors.
 
-[pipe]: /packages/NoRedInk/elm-json-decode-pipeline/latest
+[pipe]: /packages/NoRedInk/canopy-json-decode-pipeline/latest
 
 @docs map, map2, map3, map4, map5, map6, map7, map8
 
@@ -56,8 +56,8 @@ foreign import javascript "external/json.js" as JsonFFI
 
 {-| A value that knows how to decode JSON values.
 
-There is a whole section in `guide.elm-lang.org` about decoders, so [check it
-out](https://guide.elm-lang.org/interop/json.html) for a more comprehensive
+There is a whole section in `guide.canopy-lang.org` about decoders, so [check it
+out](https://guide.canopy-lang.org/interop/json.html) for a more comprehensive
 introduction!
 -}
 type Decoder a = Decoder
@@ -423,31 +423,41 @@ map3 =
     JsonFFI.map3
 
 
-{-| Try four decoders and then combine the result. -}
+{-| Try four decoders and then combine the result. See [`map2`](#map2) for
+an example of how map functions are used to decode objects with multiple fields.
+-}
 map4 : (a -> b -> c -> d -> value) -> Decoder a -> Decoder b -> Decoder c -> Decoder d -> Decoder value
 map4 =
     JsonFFI.map4
 
 
-{-| Try five decoders and then combine the result. -}
+{-| Try five decoders and then combine the result. See [`map2`](#map2) for
+an example of how map functions are used to decode objects with multiple fields.
+-}
 map5 : (a -> b -> c -> d -> e -> value) -> Decoder a -> Decoder b -> Decoder c -> Decoder d -> Decoder e -> Decoder value
 map5 =
     JsonFFI.map5
 
 
-{-| Try six decoders and then combine the result. -}
+{-| Try six decoders and then combine the result. See [`map2`](#map2) for
+an example of how map functions are used to decode objects with multiple fields.
+-}
 map6 : (a -> b -> c -> d -> e -> f -> value) -> Decoder a -> Decoder b -> Decoder c -> Decoder d -> Decoder e -> Decoder f -> Decoder value
 map6 =
     JsonFFI.map6
 
 
-{-| Try seven decoders and then combine the result. -}
+{-| Try seven decoders and then combine the result. See [`map2`](#map2) for
+an example of how map functions are used to decode objects with multiple fields.
+-}
 map7 : (a -> b -> c -> d -> e -> f -> g -> value) -> Decoder a -> Decoder b -> Decoder c -> Decoder d -> Decoder e -> Decoder f -> Decoder g -> Decoder value
 map7 =
     JsonFFI.map7
 
 
-{-| Try eight decoders and then combine the result. -}
+{-| Try eight decoders and then combine the result. See [`map2`](#map2) for
+an example of how map functions are used to decode objects with multiple fields.
+-}
 map8 : (a -> b -> c -> d -> e -> f -> g -> h -> value) -> Decoder a -> Decoder b -> Decoder c -> Decoder d -> Decoder e -> Decoder f -> Decoder g -> Decoder h -> Decoder value
 map8 =
     JsonFFI.map8
@@ -507,7 +517,7 @@ something like this:
       Html.pre [] [ Html.text (Decode.errorToString error) ]
 
 **Note:** It would be cool to do nicer coloring and fancier HTML, but I wanted
-to avoid having an `elm/html` dependency for now. It is totally possible to
+to avoid having a `canopy/html` dependency for now. It is totally possible to
 crawl the `Error` structure and create this separately though!
 -}
 errorToString : Error -> String
@@ -671,7 +681,7 @@ By using `list (lazy (\_ -> comment))` we make sure the decoder only expands
 to be as deep as the JSON we are given. You can read more about recursive data
 structures [here][].
 
-[here]: https://github.com/elm/compiler/blob/master/hints/recursive-alias.md
+[here]: https://guide.canopy-lang.org/hints/recursive-alias.html
 -}
 lazy : (() -> Decoder a) -> Decoder a
 lazy thunk =
