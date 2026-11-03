@@ -800,7 +800,9 @@ function _Json_unwrap(value) { return __canopy_debug ? value.a : value; }
 
 /**
  * Create an empty JavaScript array for building JSON arrays.
- * @canopy-type () -> List a
+ * Typed as an opaque `a`, not `List a`: in debug builds the FFI validator would turn a
+ * `List` result into a Canopy cons list, and `addEntry` needs the raw JS array.
+ * @canopy-type () -> a
  * @name emptyArray
  * @returns {Array} Empty JavaScript array
  */
