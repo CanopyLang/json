@@ -2,3 +2,5 @@ canopy-stuff/
 output/
 *.elco
 artifacts.dat
+node_modules/
+*.log
