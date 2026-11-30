@@ -464,15 +464,16 @@ var map8 = F9(function(f, d1, d2, d3, d4, d5, d6, d7, d8)
  */
 var runOnString = F2(function(decoder, string)
 {
+	var value;
 	try
 	{
-		var value = JSON.parse(string);
-		return _Json_runHelp(decoder, value);
+		value = JSON.parse(string);
 	}
 	catch (e)
 	{
 		return _Json_err(A2(_Json_Failure, 'This is not valid JSON! ' + e.message, _Json_wrap(string)));
 	}
+	return _Json_runHelp(decoder, value);
 });
 
 /**
@@ -517,7 +518,7 @@ function _Json_runHelp(decoder, value)
 
 		case _Json_FIELD:
 			var field = decoder.__field;
-			if (typeof value !== 'object' || value === null || !(field in value))
+			if (typeof value !== 'object' || value === null || !_Json_hasField(field, value))
 			{
 				return _Json_expecting('an object with a field named `' + field + '`', value);
 			}
@@ -529,6 +530,10 @@ function _Json_runHelp(decoder, value)
 			if (!_Json_isArray(value))
 			{
 				return _Json_expecting('an ARRAY', value);
+			}
+			if (index < 0)
+			{
+				return _Json_expecting('an index of at least 0, not ' + index, value);
 			}
 			if (index >= value.length)
 			{
@@ -546,7 +551,7 @@ function _Json_runHelp(decoder, value)
 			var keyValuePairs = _List_Nil;
 			for (var key in value)
 			{
-				if (value.hasOwnProperty(key))
+				if (Object.prototype.hasOwnProperty.call(value, key))
 				{
 					var result = _Json_runHelp(decoder.__decoder, value[key]);
 					if (!_Json_isOk(result))
@@ -597,6 +602,17 @@ function _Json_runHelp(decoder, value)
 		case _Json_SUCCEED:
 			return _Json_ok(decoder.__msg);
 	}
+}
+
+/**
+ * Whether an object has a field. The fields of a DOM event are on its
+ * prototype; what every object has (toString) is not a field.
+ * Not exposed to Canopy code.
+ */
+function _Json_hasField(field, value)
+{
+	return Object.prototype.hasOwnProperty.call(value, field)
+		|| (field in value && !(field in Object.prototype));
 }
 
 /**
@@ -828,6 +844,11 @@ function emptyObject(_v) { return {}; }
  */
 var addField = F3(function(key, value, object)
 {
+	if (key === '__proto__')
+	{
+		Object.defineProperty(object, key, { value: _Json_unwrap(value), writable: true, enumerable: true, configurable: true });
+		return object;
+	}
 	object[key] = _Json_unwrap(value);
 	return object;
 });
